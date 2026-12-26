@@ -45,10 +45,10 @@ schbench: $(BUILD)/schbench
 
 # Safety checks and measurements; both need root.
 test: all
-	sudo tests/run_tests.sh
+	sudo bash tests/run_tests.sh
 
 bench: all
-	sudo scripts/run_bench.sh
+	sudo bash scripts/run_bench.sh
 
 clean:
 	rm -rf $(BUILD)

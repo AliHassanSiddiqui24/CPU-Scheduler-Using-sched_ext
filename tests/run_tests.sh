@@ -31,6 +31,7 @@ start() {	# start the scheduler with these options, wait until it is on
 }
 stop() { kill -INT $ctl 2>/dev/null; wait $ctl; }
 clean_exit() { grep -q "unregistered from user space" "$LOG/ctl"; }
+exec 9<> <(:)	# never has any data, see "read -t" below
 cpu_ticks() { awk '{print $14 + $15}' "/proc/$1/stat"; }
 
 t_options() {
@@ -99,12 +100,13 @@ t_topology() {
 	"$BIN/latmon" -c -t 2 -p 5000 -w 300 -d 30 > /dev/null & l=$!; sleep 2
 	big=0 all=0
 	for _ in $(seq 100); do
-		for t in /proc/$l/task/*; do
+		for t in /proc/$l/task/[0-9]*; do
 			[ "${t##*/}" = $l ] && continue		# the main thread only sleeps
 			read -r line < "$t/stat"
 			set -- ${line##*) }			# field 37 from here: last CPU
 			all=$((all + 1)); [ "${37}" -ge $first ] && big=$((big + 1))
-		done; sleep 0.02
+		done
+		read -rt 0.02 -u 9			# sleep without starting a program
 	done
 	kill $l; wait $l; stop
 	check "urgent tasks on P-cores: $big of $all samples" \

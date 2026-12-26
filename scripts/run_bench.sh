@@ -2,8 +2,8 @@
 # Measures Linux's default scheduler against ours and writes one CSV line per
 # run. Then: python3 scripts/report.py results/<file>.csv
 #
-#   sudo scripts/run_bench.sh                 5 trials, about 7 minutes
-#   sudo TRIALS=1 scripts/run_bench.sh        quick look, about 1.5 minutes
+#   sudo scripts/run_bench.sh                 5 trials, about 9 minutes
+#   sudo TRIALS=1 scripts/run_bench.sh        quick look, about 2 minutes
 #
 # Load: twice as many batch jobs as CPUs (stress-ng) plus latmon, which acts
 # like 8 small interactive programs. Configurations:
@@ -75,7 +75,7 @@ run_one() {	# run_one CONFIG TRIAL
 }
 
 mkdir -p "$(dirname "$OUT")"
-echo "# kernel $(uname -r), $ncpu CPUs, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2-), virtual machine: $(systemd-detect-virt 2>/dev/null || echo unknown)" > "$OUT"
+echo "# kernel $(uname -r), $ncpu CPUs, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs), virtual machine: $(systemd-detect-virt 2>/dev/null || echo unknown)" > "$OUT"
 echo "config,trial,samples,wake_p50,wake_p95,wake_p99,wake_p999,wake_max,resp_p50,resp_p95,resp_p99,resp_p999,batch_ops,schbench_p50,schbench_p99,hackbench_s" | tee -a "$OUT"
 # Take turns instead of 5x the same, so slow drift (heat, other programs) hits
 # every configuration equally.

@@ -278,7 +278,7 @@ static void usage(const char *prog)
 	printf("Usage: sudo %s [options]\n\n"
 	       "  -m MODE   fifo, naive, llc or adaptive (default: adaptive)\n"
 	       "  -s USEC   batch time slice for llc/adaptive (default: 5000)\n"
-	       "  -l USEC   adaptive: wanted P99 wait of interactive tasks (default: 1000)\n"
+	       "  -l USEC   adaptive: wanted P99 wait of interactive tasks (default: 500)\n"
 	       "  -g USEC   adaptive: fix the preemption guard, no automatic tuning\n"
 	       "  -w MSEC   watchdog: give up if a task waits this long (default: 5000)\n"
 	       "  -p CPUS   treat these CPUs as P-cores, e.g. 0-3 (default: detect)\n"
@@ -304,7 +304,7 @@ static unsigned long parse_number(const char *arg, const char *name, unsigned lo
 
 int main(int argc, char **argv)
 {
-	unsigned long slice_us = 5000, target_us = 1000, watchdog_ms = 5000;
+	unsigned long slice_us = 5000, target_us = 500, watchdog_ms = 5000;
 	unsigned long guard_us = 1000;
 	bool quiet = false, only_topology = false, tuning = true;
 	const char *forced_big = NULL;
