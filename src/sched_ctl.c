@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <bpf/bpf.h>
 #include <scx/common.h>
@@ -35,6 +36,7 @@ struct topology {
 	unsigned int llc[MAX_CPUS];
 	bool big[MAX_CPUS];
 	bool hybrid;
+	bool llc_ignored;	/* the reported L3 layout made no sense */
 	char siblings[MAX_CPUS][32];
 };
 
@@ -60,6 +62,14 @@ static void write_mode_file(const char *mode)
 		return;		/* only a label for the monitor, not important */
 	fprintf(f, "%s\n", mode);
 	fclose(f);
+}
+
+static double now_ms(void)
+{
+	struct timespec ts;
+
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec * 1e3 + ts.tv_nsec / 1e6;
 }
 
 static int print_libbpf(enum libbpf_print_level level, const char *fmt, va_list args)
@@ -171,6 +181,18 @@ static void read_topology(struct topology *t, const char *forced_big)
 		t->llc[cpu] = i;
 	}
 
+	/*
+	 * VirtualBox tells its guest that every CPU has an L3 cache of its own,
+	 * although the real CPUs share one. Believing it would give each CPU a
+	 * separate queue, and an urgent task could only interrupt its own CPU.
+	 * A group of one CPU is useless anyway, so use one group for all.
+	 */
+	if (t->nr_cpus > 1 && t->nr_llcs == t->nr_cpus) {
+		memset(t->llc, 0, sizeof(t->llc));
+		t->nr_llcs = 1;
+		t->llc_ignored = true;
+	}
+
 	/* Intel hybrid CPUs list their P-cores here. */
 	if (forced_big) {
 		if (!parse_cpu_list(forced_big, t->big, t->nr_cpus)) {
@@ -190,6 +212,8 @@ static void print_topology(const struct topology *t)
 
 	printf("CPUs: %u   L3 groups: %u   P-core/E-core mix: %s\n",
 	       t->nr_cpus, t->nr_llcs, t->hybrid ? "yes" : "no");
+	if (t->llc_ignored)
+		printf("(Every CPU reports its own L3 cache, typical for VirtualBox. Treated as one group.)\n");
 	for (cpu = 0; cpu < t->nr_cpus; cpu++)
 		printf("  cpu%-3u L3 group %u   shares a core with: %-8s %s\n", cpu,
 		       t->llc[cpu], t->siblings[cpu],
@@ -314,6 +338,7 @@ int main(int argc, char **argv)
 	struct topology topo;
 	int opt, mode = MODE_ADAPTIVE;
 	unsigned int i, tick;
+	double begin;
 
 	while ((opt = getopt(argc, argv, "m:s:l:g:w:p:qtvh")) != -1) {
 		switch (opt) {
@@ -380,8 +405,13 @@ int main(int argc, char **argv)
 	skel->struct_ops.adaptive_ops->timeout_ms = watchdog_ms;
 
 	/* These two print the reason and exit if anything goes wrong. */
+	begin = now_ms();
 	SCX_OPS_LOAD(skel, adaptive_ops, sched_adaptive, uei);
+	printf("Loaded: the kernel's verifier accepted the code (%.0f ms).\n", now_ms() - begin);
+	fflush(stdout);
+	begin = now_ms();
 	link = SCX_OPS_ATTACH(skel, adaptive_ops, sched_adaptive);
+	printf("Attached: all normal tasks moved to our scheduler (%.0f ms).\n\n", now_ms() - begin);
 
 	write_mode_file(mode_names[mode]);
 	print_topology(&topo);

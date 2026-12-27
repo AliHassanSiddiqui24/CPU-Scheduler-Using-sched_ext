@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adaptive Linux CPU Scheduler</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <h1>Adaptive Linux CPU Scheduler</h1>
+    <p>Operating Systems Lab, UET Lahore</p>
+  </div>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-live" aria-controls="page-live">Live</button>
+    <button role="tab" id="tab-theory" aria-controls="page-theory">How it works</button>
+    <button role="tab" id="tab-docker" aria-controls="page-docker">Inside Docker</button>
+    <button role="tab" id="tab-results" aria-controls="page-results">Results</button>
+  </nav>
+  <div class="source" role="group" aria-label="Where the data comes from">
+    <span id="source-text"></span>
+    <button id="use-live" type="button">Real machine</button>
+    <button id="use-recording" type="button">Recording</button>
+  </div>
+</header>
+
+<main id="page-live" role="tabpanel" aria-labelledby="tab-live">
+  <div class="column">
+    <section class="stage" id="stage" aria-label="The scheduler and the kernel">
+      <p id="now" aria-live="polite"></p>
+      <div class="zones">
+        <div class="zone user">
+          <h2>Our schedulers</h2>
+          <p class="where">normal files, user space</p>
+          <div id="rack"></div>
+          <div class="process" id="process">
+            <b>sched_ctl</b><span id="process-text">not running</span>
+          </div>
+        </div>
+        <div class="gate" id="gate"><span class="gate-name">Verifier</span><i></i><span id="gate-text"></span></div>
+        <div class="zone kernel">
+          <h2>Linux kernel <span id="kernel-version"></span></h2>
+          <div class="sockets">
+            <div class="socket" id="slot"><span>Empty slot<br>(sched_ext)</span></div>
+            <div class="builtin" id="builtin"><b>EEVDF</b><span>built into Linux</span><em>in charge</em></div>
+          </div>
+          <h3 id="pins-title">Our functions, called by the kernel</h3>
+          <div id="pins"></div>
+          <p class="proof"><code>/sys/kernel/sched_ext/state</code> <b id="proof">–</b></p>
+        </div>
+      </div>
+    </section>
+    <div class="controls" role="group" aria-label="Actions">
+      <button id="do-unplug" type="button">Unplug</button>
+      <button id="do-crash" type="button" title="Kills sched_ctl with kill -9, as if it had crashed">Crash it</button>
+      <button id="do-flood" type="button" title="80 urgent programs for 14 seconds, more than 4 CPUs can serve">Flood with urgent work</button>
+      <label class="switch"><input type="checkbox" id="do-load" checked><span>8 heavy jobs</span></label>
+    </div>
+    <section class="console" aria-label="Commands and kernel messages">
+      <h2>What really runs in the machine</h2>
+      <ol id="console"></ol>
+    </section>
+  </div>
+
+  <div class="column">
+    <section class="panel hero">
+      <div class="headline">
+        <h2>Delay of urgent programs</h2>
+        <p class="big"><span id="p99">–</span> ms</p>
+        <p class="note">99 of 100 wake-ups get a CPU faster than this (P99)</p>
+      </div>
+      <div class="against">
+        <div id="compare"></div>
+        <p id="verdict"></p>
+        <dl id="facts"></dl>
+      </div>
+    </section>
+    <section class="panel" id="trace-panel">
+      <div class="panel-head">
+        <h2>60 ms inside the 4 CPUs</h2>
+        <span id="trace-note"></span>
+        <ul class="legend">
+          <li><i class="k-urgent"></i>urgent program runs</li>
+          <li><i class="k-wait"></i>urgent program waits</li>
+          <li><i class="k-batch"></i>heavy job</li>
+          <li><i class="k-other"></i>other</li>
+        </ul>
+      </div>
+      <div id="trace" class="chart"></div>
+    </section>
+    <section class="panel" id="history-panel">
+      <div class="panel-head">
+        <h2>P99 delay, every second</h2>
+        <span class="muted">last 60 seconds, in ms</span>
+      </div>
+      <div id="history" class="chart"></div>
+    </section>
+  </div>
+</main>
+
+<main id="page-theory" role="tabpanel" aria-labelledby="tab-theory" hidden>
+  <div class="theory-head">
+    <div>
+      <h2>One key press, from wake-up to CPU</h2>
+      <p>An urgent program wakes up while 4 CPUs are busy with 8 heavy jobs. The numbers are an example.</p>
+    </div>
+    <div class="versions" role="group" aria-label="Version" id="versions"></div>
+  </div>
+  <ol id="steps"></ol>
+  <div class="lesson">
+    <section class="panel scene-panel"><div id="scene"></div></section>
+    <section class="panel text-panel">
+      <h3 id="step-title"></h3>
+      <p id="step-text"></p>
+      <div class="code"><p id="code-file"></p><pre id="code"></pre></div>
+      <div class="pager">
+        <button type="button" id="prev">Back</button>
+        <button type="button" id="next" class="main">Next step</button>
+        <span class="muted">or use the arrow keys</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main id="page-docker" role="tabpanel" aria-labelledby="tab-docker" hidden>
+  <section class="docker-first">
+    <div class="panel nest-panel">
+      <h2>A machine inside a machine</h2>
+      <p class="muted">Click a layer to see what it is.</p>
+      <div id="nest"></div>
+    </div>
+    <div class="panel" id="layer"></div>
+  </section>
+  <section class="panel">
+    <h2>What one click does</h2>
+    <ol class="route" id="route"></ol>
+  </section>
+  <section class="panel">
+    <h2>How the image was built</h2>
+    <p>An image is a frozen folder with everything a container needs. Docker follows the recipe in <code>testvm/Dockerfile</code> once. Each line adds one layer.</p>
+    <div id="image"></div>
+  </section>
+  <section class="panel">
+    <h2>What happens at the start</h2>
+    <p id="boot-text"></p>
+    <div id="boot"></div>
+    <pre id="boot-log" class="log"></pre>
+  </section>
+  <section class="panel">
+    <h2>Four Docker words, with our real names</h2>
+    <dl class="words" id="words"></dl>
+  </section>
+</main>
+
+<main id="page-results" role="tabpanel" aria-labelledby="tab-results" hidden>
+  <section>
+    <h2>The full benchmark</h2>
+    <p id="bench-note"></p>
+  </section>
+  <div id="bench"></div>
+  <section class="panel honest">
+    <h2>What we do not claim</h2>
+    <ul>
+      <li>Our <b>typical</b> delay (P50) is worse than Linux's: about 0.08 ms against 0.04 ms. We win on the worst cases, not on every case.</li>
+      <li>One of the five V3 runs had a P99 of 3.7 ms, no better than Linux's default.</li>
+      <li>Lowering the heavy jobs by hand with <code>nice 19</code> also helps Linux a lot. Our scheduler gets there without anyone marking the jobs.</li>
+      <li>Everything was measured in a virtual machine with 4 CPUs, not on a bare PC. Compare the bars with each other, not with numbers from other machines.</li>
+    </ul>
+  </section>
+  <details class="panel"><summary>All numbers as a table</summary><div id="bench-table"></div></details>
+</main>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<script src="data.js"></script>
+<script src="recording.js"></script>
+<script src="app.js"></script>
+<script src="live.js"></script>
+<script src="theory.js"></script>
+<script src="pages.js"></script>
+<script src="source.js"></script>
+</body>
+</html>

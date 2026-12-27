@@ -40,7 +40,7 @@ batch() {	# batch SECONDS: the heavy background jobs
 }
 
 run_one() {	# run_one CONFIG TRIAL
-	local ctl= prefix= sch=,
+	local ctl= prefix= sch=, begin late
 	case $1 in
 	eevdf) ;;
 	eevdf-nice) prefix="nice -n 19" ;;
@@ -49,7 +49,9 @@ run_one() {	# run_one CONFIG TRIAL
 	esac
 
 	batch $((SECS + 2))
+	begin=$SECONDS
 	lat=$("$BIN/latmon" -c -d "$SECS")
+	late=$((SECONDS - begin - SECS))
 	wait $batch_pid
 	ops=$(awk '$4 == "cpu" && $5 + 0 > 0 {print $9}' "$TMP/stress")
 
@@ -70,6 +72,10 @@ run_one() {	# run_one CONFIG TRIAL
 			echo "$1 was removed by the kernel during the test:"; cat "$TMP/ctl"; return
 		fi
 		kill -INT $ctl; wait $ctl
+	fi
+	if [ $late -gt 3 ]; then
+		echo "$1 trial $2 left out: the whole machine froze for about $late s"
+		return
 	fi
 	echo "$1,$2,$lat,$ops,$sch,$hack" | tee -a "$OUT"
 }

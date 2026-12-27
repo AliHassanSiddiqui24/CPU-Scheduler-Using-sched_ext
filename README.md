@@ -7,6 +7,16 @@ those jobs. Operating Systems Lab project, UET Lahore.
 New here? Start with [GUIDE.md](GUIDE.md) (Roman Urdu, for beginners).
 Design and measurements: [docs/REPORT.md](docs/REPORT.md).
 
+## Presentation page
+
+Double-click `start-ui.cmd` on Windows, or run `bash ui/start.sh` and open
+http://127.0.0.1:8765. With Docker running, the page controls a real Linux 7.0
+machine: plug a version in, pull it out, overload it, crash it. Without Docker
+it plays back a recorded run.
+
+After changing the code or the benchmark, run `python3 ui/build_data.py`;
+`python3 ui/record.py` makes a new recording.
+
 ## Requirements
 
 Linux 6.12 or newer with `CONFIG_SCHED_CLASS_EXT=y`. Developed on Ubuntu 26.04

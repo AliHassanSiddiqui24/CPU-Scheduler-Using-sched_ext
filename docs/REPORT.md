@@ -28,8 +28,11 @@ Linux's default scheduler, EEVDF, shares the CPU fairly and does not know which 
 | Scheduling policy | `src/sched_adaptive.bpf.c` | kernel, as verified eBPF |
 | Control program | `src/sched_ctl.c` | user space |
 | Latency meter | `bench/latmon.c` | user space |
+| Presentation page | `ui/` | browser, container and virtual machine |
 
 The two halves communicate through eBPF maps. `sched_ctl` writes the CPU layout and settings; the kernel side writes counters and waiting-time histograms.
+
+The presentation page is a view on the real system, not a simulation. `ui/server.py` boots Ubuntu's 7.0 kernel with QEMU inside a Docker container. `ui/agent.py` runs in that machine, starts and stops `sched_ctl` when a button is pressed, and reports the kernel's own data: its log, the state in `/sys/kernel/sched_ext`, call counts from `bpftool`, and scheduling events from tracefs. Without Docker the page replays a recorded run and says so.
 
 ### 3.2 Four modes in one program
 
@@ -92,6 +95,8 @@ These mechanisms protect against mistakes in our policy. They do not rule out bu
 | 100 µs | 514 µs | 2465 |
 
 **Missed preemptions.** Checking only at wakeup left a P99 of about 2.1 ms, because sometimes no batch task had reached its guard yet and nothing checked again. The tick check fixed this.
+
+**A virtual machine that misreports its caches.** In VirtualBox the live table showed work being stolen between L3 groups, although the processor has only one L3 cache. The VirtualBox log confirmed that it tells the guest each virtual CPU has a private L3. The scheduler therefore built one queue per CPU, and an urgent task could only interrupt its own CPU. `sched_ctl` now treats "every CPU has its own L3" as a single group. We checked this logic against six made-up CPU layouts.
 
 ## 5. Evaluation
 
@@ -158,6 +163,7 @@ Median of all trials, with (lowest to highest). Change is against the Linux defa
 - **No hardware counters.** Cache misses and instructions per cycle are not available in the virtual machine, so the planned `perf stat` analysis was not done.
 - **One kind of urgent load.** The Redis/HTTP test from the proposal was not carried out.
 - **The classification can be wrong.** An interactive program that computes for more than 2 ms at a time, such as a game, is treated as batch.
+- **Rare long delays under overload.** With 80 extra urgent threads on 4 CPUs, V3 kept the P99 wakeup delay near 0.9 ms, but in both 14-second runs one single second reached about 150 ms. We suspect an urgent thread that was briefly classified as batch; we have not confirmed this.
 - **The idea is not new.** scx_lavd and scx_bpfland also favour interactive tasks. We did not measure against them.
 
 ## 7. Future work (Final Year Project)

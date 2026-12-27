@@ -44,12 +44,14 @@ Programs do tarah ke hote hain:
 | `src/sched_adaptive.h` | Dono ke darmiyan mushtarka cheezein. |
 | `bench/latmon.c` | Lag napne wala tool. Har scheduler par aik jaisa chalta hai. |
 | `scripts/setup.sh` | VM mein sab kuch install aur build karta hai. |
-| `scripts/demo.sh` | Viva ka live demo. |
+| `start-ui.cmd` | **Presentation yahan se.** Double-click karein, page khul jata hai. |
+| `ui/` | Presentation page ka code, aur recording. |
+| `scripts/demo.sh` | Wahi demo sirf terminal mein, bina page ke. |
 | `scripts/run_bench.sh` | Poori measurement, nateeja CSV file mein. |
 | `scripts/report.py` | CSV se table aur graph. |
 | `tests/run_tests.sh` | Check karta hai ke scheduler safe aur sahi hai. |
 | `include/scx/` | Linux ki apni official helper files. Hum ne nahi likhi. |
-| `testvm/` | Docker ke andar test machine. Aapko iski zaroorat nahi. |
+| `testvm/` | Docker image ki recipe: Ubuntu, Linux 7.0 aur QEMU. |
 | `docs/REPORT.md` | Lab report (English). |
 
 ## 4. Teen versions, aik kahani
@@ -70,7 +72,9 @@ Masla: chalte hue task ko ab bhi koi nahi rokta.
 
 **Scheduler ko kaise pata ke task fori hai?** Do shartein: aik dafa mein 2 ms se kam CPU leta ho, **aur** kul CPU ka 50% se kam istemal karta ho. Doosri shart un bhari kaamon ko pakarti hai jo disk ke liye bar bar rukte hain.
 
-## 5. Apni VirtualBox Ubuntu mein chalana
+## 5. Apni VirtualBox Ubuntu mein chalana (optional)
+
+**Presentation ke liye ye zaroori nahi, seedha section 6 par jayein.** Hamare laptop par VirtualBox poore load mein kai second ke liye jam jata hai, is liye demo aur measurement Docker mein hain. Ye section tab kaam ka hai jab aap khud Ubuntu mein commands chala kar seekhna chahein.
 
 VM ka naam `TheGreatness` hai. Uska kernel (7.0) theek hai.
 
@@ -116,18 +120,60 @@ python3 scripts/report.py results/bench_*.csv
 
 Aap ke paas aik se zyada CSV hon to `*` ki jagah poora naam likhein. Table `.md` mein aur graph `.png` mein milega.
 
-## 6. Viva ka demo
+## 6. Presentation
 
-```bash
-sudo bash scripts/demo.sh
-```
+### Kholna
 
-Taqreeban 40 second ka hai. Peeche bhari load chalta hai aur scheduler live badalta hai: EEVDF, naive, llc, adaptive, phir EEVDF. `#` ki line jitni chhoti, lag utna kam. Demo se pehle do dafa practice zaroor karein.
+1. VirtualBox band karein. Docker Desktop kholein aur intezar karein ke wo ready ho jaye.
+2. Project folder mein `start-ui.cmd` par double-click karein. Browser mein page khulta hai, 10 second baad Linux 7.0 andar chal chuka hota hai.
+3. Projector par text chota lage to browser mein `Ctrl` aur `+` dabayein.
+4. Kaali window band na karein. Aakhir mein us mein koi key dabayein, sab band ho jata hai.
+
+**Docker na chale to?** Wahi `start-ui.cmd` page ko recording ke sath khol deta hai. Saare buttons phir bhi chalte hain, lekin upar `Recorded` aur tareekh likhi hoti hai. Live ke dauran kuch atak jaye to upar right mein `Recording` dabayein. Recording ko live na kahein: numbers asli hain, magar us din ke.
+
+### Kya dikhana hai (taqreeban 7 minute)
+
+**1. How it works (1.5 min).** V1 select karein aur `Next step` se chalein, phir V3 par step 5 dikhayein.
+> "U aik chota fori program hai. V1 mein wo line mein sab se aage hai, phir bhi 20 ms tak intezar karta hai. V3 bhari kaam ko rok deta hai."
+
+**2. Live (3 min).** Is tarteeb se:
+
+| Dabayein | Kya nazar aata hai | Kya bolein |
+|---|---|---|
+| Kuch nahi | EEVDF neela, "in charge" | "Abhi Linux ka apna scheduler chal raha hai. Slot khali hai." |
+| **V1** | Card verifier se guzar kar kernel ke slot mein jata hai. Tasveer mein lambi orange lines | "Kernel ne hamara code check kiya aur laga liya, bina restart. Orange matlab fori program intezar mein hai." |
+| **Flood with urgent work** | CPU ki tasveer poori neeli, 5 se 10 second baad card khud bahar | "Bhari kaam ko CPU mila hi nahi. Kernel ke chowkidar ne V1 ko nikaal diya. Computer phir bhi chal raha hai." |
+| **V3** | Orange taqreeban ghayab, P99 neeche, guard khud badalta hai | "V3 bhari kaam ko rokta hai aur apne aap ko tune karta hai." |
+| **Flood** dobara | V3 nikala nahi jata, grey lines bhi nazar aati hain | "Deadline ki wajah se sab ki baari aati hai." |
+| **Crash it** | sched_ctl laal, EEVDF wapas | "Hamara program mar gaya, Linux nahi." |
+
+Neeche wali console mein asli commands aur kernel ke apne messages hain. Koi pooche ke animation to nahi, to yahi dikhayein.
+
+**3. Inside Docker (1.5 min).** Layers par bahar se andar click karein. Asal baat: "Docker's own Linux" par kernel 6.6 likha hai aur "Ubuntu's Linux kernel" par 7.0. Yani container ke andar aik poora alag computer chal raha hai.
+
+**4. Results (1 min).** Paanch dafa ka benchmark. "What we do not claim" khud parh kar sunayein, imandari ke numbers milte hain.
+
+Presentation se pehle do dafa practice karein. Live numbers har dafa thore alag aate hain, ye normal hai.
 
 ## 7. Viva ke sawal aur jawab
 
 **Ye simulator hai?**
 Nahi. Asli Linux kernel ke andar chalta hai aur system ke tamam normal tasks isi se schedule hote hain. Saboot: `cat /sys/kernel/sched_ext/state` par `enabled` aata hai.
+
+**Ye page sirf animation to nahi?**
+Nahi. Har button asli machine mein command chalata hai. Neeche console mein command, uska jawab aur kernel ka apna message aata hai. CPU ki tasveer kernel ke trace (`sched_switch`) se banti hai. Sirf "How it works" ke numbers misaal hain, aur wahan ye likha bhi hai.
+
+**Docker mein to apna kernel hota hi nahi, phir scheduler kahan laga?**
+Sahi, container Docker ka kernel (6.6) share karta hai aur us mein `sched_ext` nahi. Is liye container ke andar QEMU aik poora virtual computer chalata hai jis mein Ubuntu ka 7.0 kernel boot hota hai. Scheduler wahan lagta hai.
+
+**Image aur container mein farq?**
+Image tayyar files ka jama hua dabba hai (`osproject-testvm`: Ubuntu, 7.0 kernel, QEMU, compiler). Container us ki chalti hui copy hai (`osproject-ui`). Container mita dein to image rehti hai.
+
+**Flood ke dauran V3 mein aik lambi orange line kyun aayi?**
+Ye asli kamzori hai. Flood mein V3 ka P99 aam taur par 0.9 ms ke qareeb raha, lekin dono runs mein aik second ke liye 150 ms tak gaya. Ghaliban aik fori program ghalti se thori der "bhari" gina gaya, phir line mein peeche chala gaya. Wajah humne sabit nahi ki, is liye "ghaliban" hi kahein.
+
+**Bhari kaam band karein to aam delay (P50) barh kyun jata hai?**
+Ye EEVDF aur hamare teeno versions mein aik jaisa hota hai (taqreeban 0.2 ms), is liye kisi scheduler ki wajah nahi. Ghaliban khali CPU so jata hai aur usay jagane mein waqt lagta hai, virtual machine mein aur zyada. Humne isay alag se napa nahi.
 
 **System crash ho gaya to?**
 Teen safety layers hain: verifier kharab code load nahi hone deta, watchdog atke hue scheduler ko nikaal deta hai, aur `sched_ctl` mar bhi jaye to kernel khud EEVDF par wapas aata hai. Teeno humne test kiye hain. Haan, "zero risk" kehna ghalat hoga: kernel mein apne bugs ho sakte hain.
@@ -146,6 +192,9 @@ Kernel ke andar eBPF mein mana hai. Is liye `0.75*old + 0.25*new` ki jagah `(old
 
 **Verifier ne kabhi roka?**
 Haan. Array ka index check karne ke bawajood compiler ne check aur access ko alag kar diya, to verifier ko yaqeen nahi hua. Humne array ko BPF map bana diya jahan lookup khud had check karta hai.
+
+**VirtualBox mein kya masla aaya?**
+VirtualBox Ubuntu ko batata hai ke har CPU ka apna L3 cache hai, jabke asal mein aik hi hai. Hum ne ye `stolen` column mein numbers dekh kar pakra. Scheduler 4 alag lines bana raha tha. Ab `sched_ctl` is ghalat naqshay ko pehchan kar aik hi group banata hai.
 
 **Auto-tuning mein kya seekha?**
 Pehle hum slice ko chota karte the. Us se lag barha, kyunke batch task guard poora hone se pehle hi khatam ho jata tha aur preemption hoti hi nahi thi. Phir humne guard ko tune kiya, aur wo kaam kar gaya.
@@ -173,6 +222,8 @@ Buniyadi idea naya nahi: `scx_lavd` aur `scx_bpfland` bhi interactive tasks ko p
 | `This kernel has no sched_ext` | `sudo apt update && sudo apt full-upgrade`, phir VM restart |
 | `Needs sched_ext, with no scheduler loaded` | Doosre terminal mein `sched_ctl` chal raha hai, wahan `Ctrl+C` |
 | `make` mein vmlinux.h ka error (kernel update ke baad) | `make clean && make` |
+| Page par "No connection" | Kaali window band ho gayi. `start-ui.cmd` dobara chalayein, ya `Recording` dabayein |
+| Page khula magar machine start nahi hoti | VirtualBox band karein, phir `docker logs osproject-ui` dekhein |
 | Numbers har dafa bohat alag | Windows par baqi programs band karein, VM ko 4 CPU dein |
 
 ## 10. Aapko kya samajhna zaroori hai

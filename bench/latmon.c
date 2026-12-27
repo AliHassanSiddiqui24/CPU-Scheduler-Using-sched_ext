@@ -180,19 +180,21 @@ int main(int argc, char **argv)
 	float *wake, *resp;
 	struct worker *w;
 	long n, i, *live_from, *all_from;
-	int opt, csv = 0, s;
+	int opt, csv = 0, stream = 0, s;
 
-	while ((opt = getopt(argc, argv, "t:p:w:d:ch")) != -1) {
+	while ((opt = getopt(argc, argv, "t:p:w:d:csh")) != -1) {
 		switch (opt) {
 		case 't': nr_threads = positive(optarg); break;
 		case 'p': period_us = positive(optarg); break;
 		case 'w': work_us = positive(optarg); break;
 		case 'd': seconds = positive(optarg); break;
 		case 'c': csv = 1; break;
+		case 's': stream = 1; break;
 		default:
-			printf("Usage: %s [-t threads] [-p period_us] [-w work_us] [-d seconds] [-c]\n"
+			printf("Usage: %s [-t threads] [-p period_us] [-w work_us] [-d seconds] [-c | -s]\n"
 			       "  -c  print only one CSV line at the end:\n"
-			       "      samples,wake p50,p95,p99,p99.9,max,response p50,p95,p99,p99.9\n",
+			       "      samples,wake p50,p95,p99,p99.9,max,response p50,p95,p99,p99.9\n"
+			       "  -s  print one CSV line per second: samples,wake p50,p95,p99,max\n",
 			       argv[0]);
 			return opt != 'h';
 		}
@@ -216,7 +218,7 @@ int main(int argc, char **argv)
 		}
 	}
 
-	if (!csv)
+	if (!csv && !stream)
 		printf("%-24s %9s %9s %9s   wakeup delay P99\n",
 		       "scheduler", "P50 (us)", "P99 (us)", "max (us)");
 	for (s = 0; s < seconds && !stop; s++) {
@@ -227,6 +229,14 @@ int main(int argc, char **argv)
 		if (csv)
 			continue;
 		n = collect(w, live_from, &wake, &resp);
+		if (stream) {
+			printf("%ld,%.1f,%.1f,%.1f,%.1f\n", n, pct(wake, n, 50),
+			       pct(wake, n, 95), pct(wake, n, 99), n ? wake[n - 1] : 0);
+			fflush(stdout);
+			free(wake);
+			free(resp);
+			continue;
+		}
 		scheduler_name(name, sizeof(name));
 		printf("%-24s %9.0f %9.0f %9.0f   ", name, pct(wake, n, 50),
 		       pct(wake, n, 99), n ? wake[n - 1] : 0);
@@ -242,6 +252,8 @@ int main(int argc, char **argv)
 	for (i = 0; i < nr_threads; i++)
 		pthread_join(w[i].thread, NULL);
 
+	if (stream)
+		return 0;
 	n = collect(w, all_from, &wake, &resp);
 	if (csv)
 		printf("%ld,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f\n", n,
